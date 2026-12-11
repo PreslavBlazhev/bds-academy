@@ -1,0 +1,224 @@
+@import "tailwindcss";
+
+/* ── Шрифтове (локално хоствани, OFL — виж public/fonts) ── */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/inter-cyrillic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ── Дизайн токени ── */
+@theme {
+  --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+
+  --color-canvas: #ffffff;
+  --color-surface: #f7faff;
+  --color-tint: #eff6ff;
+  --color-tint-strong: #dbeafe;
+  --color-brand: #2563eb;
+  --color-brand-hover: #1d4ed8;
+  --color-brand-deep: #1e3a8a;
+  --color-ink: #0f172a;
+  --color-body: #334155;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+
+  --color-success: #15803d;
+  --color-success-tint: #f0fdf4;
+  --color-danger: #b91c1c;
+  --color-danger-tint: #fef2f2;
+  --color-warning: #b45309;
+  --color-warning-tint: #fffbeb;
+
+  --radius-card: 14px;
+  --radius-control: 10px;
+
+  --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 12px -2px rgb(15 23 42 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.04), 0 12px 32px -8px rgb(30 58 138 / 0.16);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-body);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: var(--color-ink);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--color-tint-strong);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  input, textarea, select {
+    caret-color: var(--color-brand);
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Съдържание от Markdown (санитизирано на сървъра) */
+@layer components {
+  .prose-bds {
+    color: var(--color-body);
+    max-width: 70ch;
+  }
+  .prose-bds > * + * {
+    margin-top: 0.9em;
+  }
+  .prose-bds h2 {
+    font-size: 1.375rem;
+    margin-top: 1.8em;
+  }
+  .prose-bds h3 {
+    font-size: 1.125rem;
+    margin-top: 1.5em;
+  }
+  .prose-bds a {
+    color: var(--color-brand-hover);
+    text-decoration: underline;
+  }
+  .prose-bds ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .prose-bds ol {
+    list-style: decimal;
+    padding-left: 1.25rem;
+  }
+  .prose-bds li + li {
+    margin-top: 0.35em;
+  }
+  .prose-bds blockquote {
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    color: var(--color-ink);
+  }
+  .prose-bds code {
+    background: var(--color-tint);
+    border-radius: 6px;
+    padding: 0.1em 0.35em;
+    font-size: 0.9em;
+  }
+  .prose-bds pre {
+    background: var(--color-ink);
+    color: #e2e8f0;
+    border-radius: 10px;
+    padding: 1rem;
+    overflow-x: auto;
+  }
+  .prose-bds pre code {
+    background: transparent;
+    padding: 0;
+  }
+  .prose-bds table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95em;
+  }
+  .prose-bds th,
+  .prose-bds td {
+    border: 1px solid var(--color-line);
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+  }
+  .prose-bds hr {
+    border-color: var(--color-line);
+  }
+  .prose-bds img {
+    border-radius: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Единственият авторски момент на движение: попълване на прогреса в hero визуализацията */
+@keyframes bds-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes bds-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.animate-fill {
+  transform-origin: left;
+  animation: bds-fill 1.4s var(--ease-out-expo) 0.4s both;
+}
+.animate-rise {
+  animation: bds-rise 0.7s var(--ease-out-expo) both;
+}

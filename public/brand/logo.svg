@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 32" role="img" aria-label="BDS Academy">
+  <rect width="32" height="32" rx="8" fill="#2563EB"/>
+  <path d="M10.5 8.5v15" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M10.5 8.5h6.25a3.75 3.75 0 0 1 0 7.5H10.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M10.5 16h7.25a3.75 3.75 0 0 1 0 7.5H10.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>
+  <circle cx="24.25" cy="8.75" r="1.75" fill="#BFDBFE"/>
+  <text x="42" y="22" font-family="Manrope, Inter, Segoe UI, sans-serif" font-size="17" font-weight="800" fill="#0F172A" letter-spacing="-0.3">BDS</text>
+  <text x="83" y="22" font-family="Manrope, Inter, Segoe UI, sans-serif" font-size="17" font-weight="600" fill="#2563EB" letter-spacing="-0.3">Academy</text>
+</svg>

@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Минимални права: само четене на кода. Без secrets и без deploy.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NODE_ENV: test
+      # Еднократни стойности само за CI (не са тайни и не се ползват никъде другаде).
+      DATABASE_URL: file:../.test-data/ci.db
+      APP_URL: http://localhost:3000
+      STORAGE_DIR: ./.test-data/storage
+      EMAIL_TRANSPORT: capture
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Генериране на временни ключове за CI
+        run: |
+          echo "APP_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")" >> "$GITHUB_ENV"
+          echo "APP_ENCRYPTION_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")" >> "$GITHUB_ENV"
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+      - name: База за build (тестовете изчистват .test-data)
+        run: npx prisma migrate deploy
+      - name: Production build
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    needs: check
+    env:
+      APP_URL: http://localhost:3100
+      EMAIL_TRANSPORT: capture
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Генериране на временни ключове за CI
+        run: |
+          echo "APP_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")" >> "$GITHUB_ENV"
+          echo "APP_ENCRYPTION_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")" >> "$GITHUB_ENV"
+      - run: npx prisma generate
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7

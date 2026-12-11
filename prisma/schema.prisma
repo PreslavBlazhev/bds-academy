@@ -1,0 +1,1487 @@
+// BDS Academy — Prisma schema
+// SQLite е основната локална база. Схемата избягва SQLite-специфични
+// конструкции, за да е възможна миграция към PostgreSQL (виж docs/DATABASE.md).
+// Паричните суми са в цели евроцентове (Int). Датите се пазят в UTC.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── ENUMS ─────────────────────────────
+
+enum Role {
+  STUDENT
+  INSTRUCTOR
+  EDITOR
+  ADMIN
+  OWNER
+}
+
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+  DEACTIVATED
+  DELETION_REQUESTED
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  HIDDEN
+  ARCHIVED
+}
+
+enum CourseLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum CourseFormat {
+  SELF_PACED
+  LIVE
+  HYBRID
+}
+
+enum AccessType {
+  UNLIMITED
+  DAYS
+  FIXED_DATE
+}
+
+enum LessonType {
+  VIDEO
+  TEXT
+  PRESENTATION
+  EXERCISE
+  QUIZ
+}
+
+enum VideoProvider {
+  NONE
+  LOCAL
+  YOUTUBE
+  VIMEO
+}
+
+enum AccessSource {
+  PURCHASE
+  FREE_ENROLLMENT
+  MANUAL
+  BUNDLE
+}
+
+enum AccessStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum QuestionType {
+  SINGLE
+  MULTIPLE
+  TRUE_FALSE
+  TEXT
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  NEEDS_REVIEW
+  GRADED
+}
+
+enum SubmissionStatus {
+  SUBMITTED
+  APPROVED
+  NEEDS_CHANGES
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+enum EventKind {
+  SEMINAR
+  WORKSHOP
+  WEBINAR
+  LIVE_CLASS
+}
+
+enum PostType {
+  BLOG
+  NEWS
+}
+
+enum MediaVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum MessageStatus {
+  NEW
+  READ
+  ANSWERED
+  ARCHIVED
+}
+
+enum MessageKind {
+  CONTACT
+  BUSINESS
+  INSTRUCTOR_APPLICATION
+  PROGRAM_APPLICATION
+  CAREERS
+}
+
+// ───────────────────────── AUTHENTICATION ─────────────────────────
+
+model User {
+  id               String     @id @default(cuid())
+  email            String     @unique // винаги нормализиран (lowercase, trim)
+  passwordHash     String
+  firstName        String
+  lastName         String
+  role             Role       @default(STUDENT)
+  status           UserStatus @default(ACTIVE)
+  emailVerifiedAt  DateTime?
+  avatarKey        String?
+  isDemo           Boolean    @default(false)
+  failedLoginCount Int        @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+  mfaSecret        String? // TOTP secret, криптиран с APP_ENCRYPTION_KEY
+  mfaEnabledAt     DateTime?
+  pendingEmail     String?
+  deactivatedAt    DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  sessions           Session[]
+  tokens             AuthToken[]
+  recoveryCodes      MfaRecoveryCode[]
+  preference         UserPreference?
+  consents           ConsentRecord[]
+  instructorProfile  Instructor?
+  courseAccesses     CourseAccess[]           @relation("AccessUser")
+  grantedAccesses    CourseAccess[]           @relation("AccessGrantedBy")
+  accessEvents       CourseAccessEvent[]      @relation("AccessEventActor")
+  lessonProgress     LessonProgress[]
+  courseProgress     CourseProgress[]
+  notes              StudentNote[]
+  favorites          Favorite[]
+  quizAttempts       QuizAttempt[]
+  submissions        AssignmentSubmission[]
+  certificates       Certificate[]
+  cart               Cart?
+  orders             Order[]
+  couponRedemptions  CouponRedemption[]
+  notifications      Notification[]
+  reviews            Review[]
+  discussions        Discussion[]
+  discussionReplies  DiscussionReply[]
+  auditLogs          AuditLog[]
+  securityEvents     SecurityEvent[]
+  courseAssignments  CourseInstructor[]       @relation("AssignedInstructorUser")
+  uploadedMedia      MediaAsset[]
+  eventRegistrations EventRegistration[]
+  moderationActions  ModerationAction[]
+  refundsIssued      Refund[]
+  newsletter         NewsletterSubscription[]
+
+  @@index([role])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Session {
+  id          String    @id // SHA-256 хеш на токена; самият токен е само в бисквитката
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  lastSeenAt  DateTime  @default(now())
+  rememberMe  Boolean   @default(false)
+  userAgent   String?
+  ipAddress   String?
+  mfaVerified Boolean   @default(false)
+  reauthAt    DateTime? // последно повторно удостоверяване за чувствителни действия
+  revokedAt   DateTime?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuthToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String // EMAIL_VERIFY | PASSWORD_RESET | EMAIL_CHANGE
+  tokenHash String    @unique
+  payload   String? // напр. новият имейл при смяна
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, type])
+  @@index([expiresAt])
+}
+
+model MfaRecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model UserPreference {
+  userId              String  @id
+  user                User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailNotifications  Boolean @default(true)
+  courseReminders     Boolean @default(true)
+  marketingEmails     Boolean @default(false)
+  locale              String  @default("bg")
+  autoplayNextLesson  Boolean @default(false)
+  defaultPlaybackRate Float   @default(1)
+}
+
+model ConsentRecord {
+  id              String   @id @default(cuid())
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email           String?
+  type            String // TERMS | PRIVACY | MARKETING | COOKIES_ANALYTICS | COOKIES_MARKETING
+  granted         Boolean
+  documentVersion String?
+  source          String? // registration | profile | cookie-banner | checkout | unsubscribe
+  createdAt       DateTime @default(now())
+
+  @@index([userId, type])
+  @@index([email])
+}
+
+// ─────────────────────────── ACADEMY ───────────────────────────
+
+model Category {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  description String?
+  icon        String? // име на Lucide икона от allowlist
+  sortOrder   Int       @default(0)
+  isVisible   Boolean   @default(true)
+  parentId    String?
+  parent      Category? @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Category[] @relation("CategoryTree")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  courses         Course[] @relation("CourseCategory")
+  subCourses      Course[] @relation("CourseSubcategory")
+  posts           Post[]
+  couponTargets   CouponCategory[]
+}
+
+model Instructor {
+  id         String   @id @default(cuid())
+  slug       String   @unique
+  name       String
+  title      String?
+  bio        String?
+  photoKey   String?
+  website    String?
+  linkedin   String?
+  isVisible  Boolean  @default(true)
+  isDemo     Boolean  @default(false)
+  userId     String?  @unique
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  courses   CourseInstructor[]
+  events    Event[]
+}
+
+model Program {
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  title         String
+  summary       String
+  description   String?
+  outcomes      String? // JSON масив от низове
+  audience      String?
+  imageKey      String?
+  status        ContentStatus @default(DRAFT)
+  isDemo        Boolean       @default(false)
+  applicationsOpen Boolean    @default(false)
+  sortOrder     Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  modules ProgramModule[]
+}
+
+// Учебен модул — тематичен блок, който обединява курсове и може да участва в програми.
+model Module {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  summary     String?
+  description String?
+  status      ContentStatus @default(DRAFT)
+  isDemo      Boolean       @default(false)
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  programs ProgramModule[]
+  courses  ModuleCourse[]
+}
+
+model ProgramModule {
+  programId String
+  program   Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+  moduleId  String
+  module    Module  @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  sortOrder Int     @default(0)
+
+  @@id([programId, moduleId])
+}
+
+model ModuleCourse {
+  moduleId  String
+  module    Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  sortOrder Int    @default(0)
+
+  @@id([moduleId, courseId])
+}
+
+model Course {
+  id                String        @id @default(cuid())
+  slug              String        @unique
+  title             String
+  shortDescription  String
+  description       String? // Markdown, санитизира се при рендериране
+  language          String        @default("bg")
+  level             CourseLevel   @default(BEGINNER)
+  format            CourseFormat  @default(SELF_PACED)
+  status            ContentStatus @default(DRAFT)
+  isDemo            Boolean       @default(false)
+  isFeatured        Boolean       @default(false)
+  categoryId        String?
+  category          Category?     @relation("CourseCategory", fields: [categoryId], references: [id], onDelete: SetNull)
+  subcategoryId     String?
+  subcategory       Category?     @relation("CourseSubcategory", fields: [subcategoryId], references: [id], onDelete: SetNull)
+  imageKey          String?
+  introVideoUrl     String?
+
+  // Ценообразуване (евроцентове)
+  isFree            Boolean       @default(false)
+  priceCents        Int           @default(0)
+  salePriceCents    Int?
+  saleStartsAt      DateTime?
+  saleEndsAt        DateTime?
+  accessType        AccessType    @default(UNLIMITED)
+  accessDays        Int?
+  accessEndsAt      DateTime?
+  allowRepurchase   Boolean       @default(true)
+
+  // Учебна информация (JSON масиви от низове)
+  audience          String?
+  prerequisites     String?
+  outcomes          String?
+  skills            String?
+  includes          String?
+  durationMinutes   Int? // ръчна стойност; иначе се изчислява от уроците
+  completionRule    String? // текстово описание на условията
+  startsAt          DateTime?
+  enrollmentEndsAt  DateTime?
+
+  // Сертификат
+  certificateEnabled  Boolean     @default(false)
+  certMinProgress     Int         @default(100)
+  certMinScore        Int?
+  certRequireQuizzes  Boolean     @default(false)
+  certTemplate        String      @default("classic")
+
+  // SEO
+  seoTitle          String?
+  seoDescription    String?
+  ogImageKey        String?
+  canonicalUrl      String?
+  noIndex           Boolean       @default(false)
+
+  publishAt         DateTime?
+  publishedAt       DateTime?
+  archivedAt        DateTime?
+  version           Int           @default(1) // оптимистично заключване при едновременни редакции
+  draftData         String? // автоматично запазена чернова (JSON)
+  draftSavedAt      DateTime?
+  popularity        Int           @default(0)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  instructors       CourseInstructor[]
+  sections          CourseSection[]
+  faqs              CourseFAQ[]
+  prerequisitesOf   CoursePrerequisite[] @relation("PrereqCourse")
+  requiredBy        CoursePrerequisite[] @relation("PrereqRequired")
+  modules           ModuleCourse[]
+  accesses          CourseAccess[]
+  progress          CourseProgress[]
+  favorites         Favorite[]
+  quizzes           Quiz[]
+  certificates      Certificate[]
+  cartItems         CartItem[]
+  orderItems        OrderItem[]
+  bundleCourses     BundleCourse[]
+  couponTargets     CouponCourse[]
+  landingPages      LandingPage[]
+  reviews           Review[]
+  events            Event[]
+  mediaAssets       MediaAsset[]
+  discussions       Discussion[]
+
+  @@index([status, publishedAt])
+  @@index([categoryId])
+  @@index([isFeatured])
+  @@index([isDemo])
+}
+
+model CourseInstructor {
+  courseId     String
+  course       Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  instructorId String
+  instructor   Instructor @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  // Потребителят-преподавател, на когото е възложено управлението (RBAC INSTRUCTOR)
+  userId       String?
+  user         User?      @relation("AssignedInstructorUser", fields: [userId], references: [id], onDelete: SetNull)
+  isPrimary    Boolean    @default(true)
+  sortOrder    Int        @default(0)
+
+  @@id([courseId, instructorId])
+  @@index([userId])
+}
+
+model CoursePrerequisite {
+  courseId   String
+  course     Course @relation("PrereqCourse", fields: [courseId], references: [id], onDelete: Cascade)
+  requiredId String
+  required   Course @relation("PrereqRequired", fields: [requiredId], references: [id], onDelete: Cascade)
+
+  @@id([courseId, requiredId])
+}
+
+model CourseSection {
+  id        String   @id @default(cuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title     String
+  summary   String?
+  sortOrder Int      @default(0)
+  isHidden  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lessons Lesson[]
+
+  @@index([courseId, sortOrder])
+}
+
+model Lesson {
+  id              String        @id @default(cuid())
+  sectionId       String
+  section         CourseSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  slug            String
+  title           String
+  summary         String?
+  content         String? // Markdown
+  type            LessonType    @default(VIDEO)
+  videoProvider   VideoProvider @default(NONE)
+  videoRef        String? // YouTube/Vimeo ID или MediaAsset id за локално видео
+  subtitlesKey    String? // MediaAsset id на .vtt файл
+  durationSeconds Int           @default(0)
+  sortOrder       Int           @default(0)
+  isPreview       Boolean       @default(false)
+  isHidden        Boolean       @default(false)
+  exercise        String? // практическа задача (Markdown)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  resources   LessonResource[]
+  progress    LessonProgress[]
+  notes       StudentNote[]
+  quizzes     Quiz[]
+  assignments Assignment[]
+
+  @@unique([sectionId, slug])
+  @@index([sectionId, sortOrder])
+}
+
+model LessonResource {
+  id         String     @id @default(cuid())
+  lessonId   String
+  lesson     Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  mediaId    String
+  media      MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  title      String
+  sortOrder  Int        @default(0)
+  createdAt  DateTime   @default(now())
+
+  @@index([lessonId])
+}
+
+model MediaAsset {
+  id          String          @id @default(cuid())
+  storageKey  String          @unique // относителен ключ в storage адаптера — никога абсолютен път
+  filename    String // оригинално (почистено) име за показване
+  mimeType    String
+  sizeBytes   Int
+  visibility  MediaVisibility @default(PRIVATE)
+  kind        String // VIDEO | DOCUMENT | IMAGE | PRESENTATION | SUBTITLE | ARCHIVE
+  checksum    String?
+  ownerId     String?
+  owner       User?           @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  courseId    String?
+  course      Course?         @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  isDemo      Boolean         @default(false)
+  altText     String?
+  createdAt   DateTime        @default(now())
+
+  lessonResources LessonResource[]
+
+  @@index([courseId])
+  @@index([kind])
+}
+
+model CourseFAQ {
+  id        String @id @default(cuid())
+  courseId  String
+  course    Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  question  String
+  answer    String
+  sortOrder Int    @default(0)
+
+  @@index([courseId])
+}
+
+model Event {
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  kind          EventKind     @default(SEMINAR)
+  title         String
+  summary       String
+  description   String?
+  startsAt      DateTime
+  endsAt        DateTime?
+  location      String? // адрес или „Онлайн“
+  isOnline      Boolean       @default(true)
+  meetingUrl    String? // показва се само на записани потребители
+  capacity      Int?
+  priceCents    Int           @default(0)
+  status        ContentStatus @default(DRAFT)
+  isDemo        Boolean       @default(false)
+  imageKey      String?
+  courseId      String?
+  course        Course?       @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  instructorId  String?
+  instructor    Instructor?   @relation(fields: [instructorId], references: [id], onDelete: SetNull)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  registrations EventRegistration[]
+
+  @@index([startsAt])
+  @@index([kind, status])
+}
+
+model EventRegistration {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, userId])
+}
+
+// ─────────────────────────── LEARNING ───────────────────────────
+
+// Права за достъп до курс. Един ред на потребител+курс; историята е в CourseAccessEvent.
+model CourseAccess {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation("AccessUser", fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  source      AccessSource
+  status      AccessStatus @default(ACTIVE)
+  startsAt    DateTime     @default(now())
+  expiresAt   DateTime? // null = неограничен
+  reason      String?
+  orderId     String?
+  order       Order?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  grantedById String?
+  grantedBy   User?        @relation("AccessGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+  revokedAt   DateTime?
+  revokeReason String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  events CourseAccessEvent[]
+
+  @@unique([userId, courseId])
+  @@index([courseId])
+  @@index([expiresAt])
+}
+
+model CourseAccessEvent {
+  id        String       @id @default(cuid())
+  accessId  String
+  access    CourseAccess @relation(fields: [accessId], references: [id], onDelete: Cascade)
+  action    String // GRANTED | EXTENDED | REVOKED | RESTORED | RENEWED
+  reason    String?
+  oldExpiresAt DateTime?
+  newExpiresAt DateTime?
+  actorId   String?
+  actor     User?        @relation("AccessEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt DateTime     @default(now())
+
+  @@index([accessId])
+}
+
+model LessonProgress {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId        String
+  lesson          Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  positionSeconds Int       @default(0)
+  watchedSeconds  Int       @default(0)
+  percent         Int       @default(0) // 0..100
+  completedAt     DateTime?
+  lastViewedAt    DateTime  @default(now())
+
+  @@unique([userId, lessonId])
+  @@index([lessonId])
+}
+
+model CourseProgress {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId       String
+  course         Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  percent        Int       @default(0)
+  lastLessonId   String?
+  startedAt      DateTime  @default(now())
+  lastActivityAt DateTime  @default(now())
+  completedAt    DateTime?
+
+  @@unique([userId, courseId])
+  @@index([courseId])
+}
+
+model StudentNote {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId         String
+  lesson           Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  body             String
+  timestampSeconds Int?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([userId, lessonId])
+}
+
+model Favorite {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, courseId])
+}
+
+model Quiz {
+  id               String   @id @default(cuid())
+  courseId         String
+  course           Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessonId         String?
+  lesson           Lesson?  @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  title            String
+  description      String?
+  maxAttempts      Int? // null = без ограничение
+  timeLimitMinutes Int?
+  passingScore     Int      @default(70) // процент
+  shuffleQuestions Boolean  @default(false)
+  showAnswers      String   @default("AFTER_PASS") // NEVER | AFTER_SUBMIT | AFTER_PASS
+  isRequired       Boolean  @default(true)
+  isPublished      Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  questions Question[]
+  attempts  QuizAttempt[]
+
+  @@index([courseId])
+}
+
+model Question {
+  id          String       @id @default(cuid())
+  quizId      String
+  quiz        Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  type        QuestionType
+  prompt      String
+  explanation String?
+  points      Int          @default(1)
+  sortOrder   Int          @default(0)
+
+  options QuestionOption[]
+  answers QuizAnswer[]
+
+  @@index([quizId])
+}
+
+model QuestionOption {
+  id         String   @id @default(cuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  label      String
+  isCorrect  Boolean  @default(false)
+  sortOrder  Int      @default(0)
+
+  @@index([questionId])
+}
+
+model QuizAttempt {
+  id           String        @id @default(cuid())
+  quizId       String
+  quiz         Quiz          @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status       AttemptStatus @default(IN_PROGRESS)
+  startedAt    DateTime      @default(now())
+  submittedAt  DateTime?
+  scorePoints  Int?
+  maxPoints    Int?
+  scorePercent Int?
+  passed       Boolean?
+  questionOrder String? // JSON масив от id-та (при разбъркване)
+
+  answers QuizAnswer[]
+
+  @@index([quizId, userId])
+}
+
+model QuizAnswer {
+  id                String      @id @default(cuid())
+  attemptId         String
+  attempt           QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId        String
+  question          Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedOptionIds String? // JSON масив
+  textAnswer        String?
+  isCorrect         Boolean?
+  pointsAwarded     Int?
+  reviewerComment   String?
+
+  @@unique([attemptId, questionId])
+}
+
+model Assignment {
+  id           String   @id @default(cuid())
+  lessonId     String
+  lesson       Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  title        String
+  instructions String
+  isRequired   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  submissions AssignmentSubmission[]
+}
+
+model AssignmentSubmission {
+  id           String           @id @default(cuid())
+  assignmentId String
+  assignment   Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body         String
+  status       SubmissionStatus @default(SUBMITTED)
+  feedback     String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([assignmentId, userId])
+}
+
+model Certificate {
+  id            String    @id @default(cuid())
+  code          String    @unique // публичен код за проверка
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  courseId      String
+  course        Course    @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  recipientName String // snapshot към момента на издаване
+  courseTitle   String // snapshot
+  scorePercent  Int?
+  isDemo        Boolean   @default(false)
+  issuedAt      DateTime  @default(now())
+  revokedAt     DateTime?
+  revokeReason  String?
+
+  @@unique([userId, courseId])
+  @@index([issuedAt])
+}
+
+// ─────────────────────────── COMMERCE ───────────────────────────
+
+model Cart {
+  id         String     @id @default(cuid())
+  userId     String?    @unique
+  user       User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guestToken String?    @unique // хеш на гост-токена от бисквитката
+  couponCode String?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  items CartItem[]
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  courseId  String?
+  course    Course?  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  bundleId  String?
+  bundle    Bundle?  @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  offerSlug String? // от коя оферта/фуния е добавен
+  createdAt DateTime @default(now())
+
+  @@unique([cartId, courseId])
+  @@unique([cartId, bundleId])
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  number          String      @unique // човешки четим номер, напр. BDS-2026-000123
+  userId          String
+  user            User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status          OrderStatus @default(PENDING)
+  currency        String      @default("EUR")
+  subtotalCents   Int
+  discountCents   Int         @default(0)
+  totalCents      Int
+  refundedCents   Int         @default(0)
+  couponCode      String?
+  idempotencyKey  String      @unique
+  isDemo          Boolean     @default(false)
+  provider        String // mock | stripe | bank_vpos | free
+  // Snapshot на клиентските данни и фактуриране към момента на поръчката
+  customerName    String
+  customerEmail   String
+  billingJson     String?
+  termsVersion    String?
+  utmJson         String?
+  landingPageId   String?
+  paidAt          DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  items         OrderItem[]
+  history       OrderStatusHistory[]
+  payments      Payment[]
+  refunds       Refund[]
+  accesses      CourseAccess[]
+  redemptions   CouponRedemption[]
+
+  @@index([userId])
+  @@index([status, createdAt])
+  @@index([isDemo])
+}
+
+model OrderItem {
+  id              String  @id @default(cuid())
+  orderId         String
+  order           Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  courseId        String?
+  course          Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  bundleId        String?
+  bundle          Bundle? @relation(fields: [bundleId], references: [id], onDelete: SetNull)
+  titleSnapshot   String
+  unitPriceCents  Int // цената към момента на покупка
+  discountCents   Int     @default(0)
+  totalCents      Int
+  accessSnapshot  String // JSON: тип и срок на достъп към момента на покупка
+
+  @@index([orderId])
+  @@index([courseId])
+}
+
+model OrderStatusHistory {
+  id         String       @id @default(cuid())
+  orderId    String
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  note       String?
+  actorId    String?
+  createdAt  DateTime     @default(now())
+
+  @@index([orderId])
+}
+
+model Payment {
+  id                    String        @id @default(cuid())
+  orderId               String
+  order                 Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  provider              String
+  providerTransactionId String?       @unique
+  status                PaymentStatus @default(PENDING)
+  amountCents           Int
+  currency              String        @default("EUR")
+  method                String? // card | free | mock
+  failureReason         String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  events PaymentEvent[]
+
+  @@index([orderId])
+}
+
+model PaymentEvent {
+  id              String   @id @default(cuid())
+  paymentId       String?
+  payment         Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  provider        String
+  providerEventId String
+  type            String
+  payload         String? // минимизиран, без картови данни
+  processedAt     DateTime?
+  createdAt       DateTime @default(now())
+
+  @@unique([provider, providerEventId]) // дублиран webhook не се обработва втори път
+}
+
+model Refund {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  amountCents Int
+  reason      String?
+  revokeAccess Boolean @default(true)
+  providerRefundId String? @unique
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  @@index([orderId])
+}
+
+model Coupon {
+  id                String       @id @default(cuid())
+  code              String       @unique // главни букви
+  description       String?
+  discountType      DiscountType
+  discountValue     Int // процент (1..100) или евроцентове
+  startsAt          DateTime?
+  endsAt            DateTime?
+  maxRedemptions    Int?
+  perUserLimit      Int          @default(1)
+  minOrderCents     Int?
+  appliesToAll      Boolean      @default(true)
+  isActive          Boolean      @default(true)
+  combinable        Boolean      @default(false) // може да се комбинира с промоционална цена
+  redemptionCount   Int          @default(0)
+  isDemo            Boolean      @default(false)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  courses     CouponCourse[]
+  categories  CouponCategory[]
+  redemptions CouponRedemption[]
+  landingPages LandingPage[]
+}
+
+model CouponCourse {
+  couponId String
+  coupon   Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([couponId, courseId])
+}
+
+model CouponCategory {
+  couponId   String
+  coupon     Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([couponId, categoryId])
+}
+
+model CouponRedemption {
+  id          String   @id @default(cuid())
+  couponId    String
+  coupon      Coupon   @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId     String   @unique
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amountCents Int
+  createdAt   DateTime @default(now())
+
+  @@index([couponId, userId])
+}
+
+model Bundle {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  description String?
+  priceCents  Int
+  status      ContentStatus @default(DRAFT)
+  isDemo      Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  courses      BundleCourse[]
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+  landingPages LandingPage[]
+}
+
+model BundleCourse {
+  bundleId String
+  bundle   Bundle @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  @@id([bundleId, courseId])
+}
+
+// ─────────────────────────── MARKETING ───────────────────────────
+
+// Маркетингова фуния / landing page. kind = LP (/lp/[slug]) или OFFER (/offers/[slug]).
+model LandingPage {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  kind           String        @default("LP")
+  name           String
+  headline       String
+  subheadline    String?
+  body           String?
+  accent         String        @default("blue") // blue | indigo | sky | slate — в рамките на дизайн системата
+  status         ContentStatus @default(DRAFT)
+  isDemo         Boolean       @default(false)
+  courseId       String?
+  course         Course?       @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  bundleId       String?
+  bundle         Bundle?       @relation(fields: [bundleId], references: [id], onDelete: SetNull)
+  couponId       String?
+  coupon         Coupon?       @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  campaignId     String?
+  campaign       Campaign?     @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  startsAt       DateTime?
+  endsAt         DateTime?
+  seoTitle       String?
+  seoDescription String?
+  ogImageKey     String?
+  publishedJson  String? // snapshot на публикуваната версия (секции + текстове)
+  publishedAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  sections LandingPageSection[]
+  events   CampaignEvent[]
+}
+
+model LandingPageSection {
+  id            String      @id @default(cuid())
+  landingPageId String
+  landingPage   LandingPage @relation(fields: [landingPageId], references: [id], onDelete: Cascade)
+  type          String // HERO | PROBLEM | BENEFITS | INCLUDES | CURRICULUM | BONUSES | INSTRUCTOR | REVIEWS | FAQ | PRICING | CTA | VIDEO | SIGNUP
+  title         String?
+  data          String // JSON, валидиран по тип
+  sortOrder     Int         @default(0)
+  isHidden      Boolean     @default(false)
+
+  @@index([landingPageId, sortOrder])
+}
+
+model Campaign {
+  id          String   @id @default(cuid())
+  name        String
+  utmCampaign String?  @unique
+  description String?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  isActive    Boolean  @default(true)
+  isDemo      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  landingPages LandingPage[]
+  events       CampaignEvent[]
+}
+
+// Минимално анонимно събитие за фунии. Без IP адреси и без идентификатори на браузъра.
+model CampaignEvent {
+  id            String       @id @default(cuid())
+  type          String // LP_VIEW | COURSE_VIEW | CTA_CLICK | REGISTRATION | CHECKOUT_STARTED | PURCHASE | COURSE_STARTED | COURSE_COMPLETED
+  landingPageId String?
+  landingPage   LandingPage? @relation(fields: [landingPageId], references: [id], onDelete: SetNull)
+  campaignId    String?
+  campaign      Campaign?    @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  courseId      String?
+  utmSource     String?
+  utmMedium     String?
+  utmCampaign   String?
+  utmContent    String?
+  utmTerm       String?
+  valueCents    Int?
+  createdAt     DateTime     @default(now())
+
+  @@index([type, createdAt])
+  @@index([landingPageId, type])
+}
+
+model NewsletterSubscription {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  userId         String?
+  user           User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  source         String?
+  confirmedAt    DateTime?
+  unsubscribedAt DateTime?
+  unsubscribeTokenHash String @unique
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Banner {
+  id        String    @id @default(cuid())
+  text      String
+  linkUrl   String?
+  linkLabel String?
+  isActive  Boolean   @default(false)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+// ─────────────────────────── CONTENT ───────────────────────────
+
+model Page {
+  id             String        @id @default(cuid())
+  slug           String        @unique // напр. about, terms, privacy
+  title          String
+  summary        String?
+  body           String // Markdown (публикувана версия)
+  draftBody      String?
+  status         ContentStatus @default(PUBLISHED)
+  isTemplate     Boolean       @default(false) // правен шаблон, който трябва да се прегледа
+  version        String        @default("1.0")
+  seoTitle       String?
+  seoDescription String?
+  showInFooter   Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model Post {
+  id             String        @id @default(cuid())
+  type           PostType      @default(BLOG)
+  slug           String        @unique
+  title          String
+  excerpt        String?
+  body           String
+  coverKey       String?
+  status         ContentStatus @default(DRAFT)
+  authorName     String?
+  categoryId     String?
+  category       Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  publishedAt    DateTime?
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([type, status, publishedAt])
+}
+
+model FAQ {
+  id        String   @id @default(cuid())
+  group     String   @default("general") // general | payments | certificates | courses
+  question  String
+  answer    String
+  sortOrder Int      @default(0)
+  isVisible Boolean  @default(true)
+  onHome    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Отзиви само от реални курсисти с достъп; публикуват се след одобрение.
+model Review {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId   String
+  course     Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  rating     Int // 1..5
+  comment    String?
+  isApproved Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([userId, courseId])
+}
+
+model Partner {
+  id        String   @id @default(cuid())
+  name      String
+  url       String?
+  logoKey   String?
+  description String?
+  isVisible Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model JobOpening {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  summary     String
+  description String?
+  location    String?
+  status      ContentStatus @default(DRAFT)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Resource {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  summary     String
+  body        String?
+  mediaId     String? // публичен файл (по избор)
+  externalUrl String?
+  status      ContentStatus @default(DRAFT)
+  isDemo      Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model ContactMessage {
+  id        String        @id @default(cuid())
+  kind      MessageKind   @default(CONTACT)
+  name      String
+  email     String
+  phone     String?
+  company   String?
+  subject   String?
+  message   String
+  meta      String? // JSON с допълнителни полета (напр. програма при кандидатстване)
+  status    MessageStatus @default(NEW)
+  reply     String?
+  repliedAt DateTime?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([kind, status])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String?
+  linkUrl   String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String // JSON
+  updatedAt DateTime @updatedAt
+}
+
+model EmailTemplate {
+  key         String   @id // welcome | verify_email | password_reset | ...
+  name        String
+  subject     String
+  body        String // текст с {{placeholders}}; рендерира се в бяло-син layout
+  isMarketing Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+}
+
+model EmailLog {
+  id          String   @id @default(cuid())
+  templateKey String
+  toEmail     String
+  subject     String
+  dedupeKey   String?  @unique // предотвратява дублирани изпращания
+  transport   String // dev-capture | smtp
+  status      String // CAPTURED | SENT | FAILED | SKIPPED
+  error       String?
+  previewKey  String? // файл в storage/mail при dev-capture
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// ─────────────────────────── COMMUNITY ───────────────────────────
+
+model Discussion {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  body      String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String?
+  course    Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  isHidden  Boolean  @default(false)
+  isLocked  Boolean  @default(false)
+  isPinned  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  replies DiscussionReply[]
+
+  @@index([createdAt])
+}
+
+model DiscussionReply {
+  id           String     @id @default(cuid())
+  discussionId String
+  discussion   Discussion @relation(fields: [discussionId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body         String
+  isHidden     Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([discussionId])
+}
+
+model ModerationAction {
+  id         String   @id @default(cuid())
+  actorId    String
+  actor      User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  targetType String // DISCUSSION | REPLY | REVIEW
+  targetId   String
+  action     String // HIDE | UNHIDE | LOCK | UNLOCK | PIN | UNPIN | APPROVE | REJECT
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  @@index([targetType, targetId])
+}
+
+// ─────────────────────────── SYSTEM ───────────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String // напр. course.update, user.role_change, access.grant
+  entityType String
+  entityId   String?
+  summary    String?
+  data       String? // JSON с минимални детайли (без тайни)
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@index([actorId])
+}
+
+model SecurityEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  type      String // LOGIN_FAILED | LOGIN_SUCCESS | LOCKOUT | MFA_ENABLED | PASSWORD_CHANGED | SESSION_REVOKED | RATE_LIMITED | PERMISSION_DENIED
+  emailHash String? // SHA-256 на имейла (не самият имейл) при неуспешни опити
+  ipHash    String?
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([type, createdAt])
+  @@index([userId])
+}
+
+model RateLimit {
+  key       String   @id
+  count     Int
+  resetAt   DateTime
+}
+
+model BackgroundJob {
+  id        String    @id @default(cuid())
+  type      String // CLEANUP_TOKENS | ACCESS_EXPIRY_REMINDER | ...
+  status    String    @default("PENDING") // PENDING | RUNNING | DONE | FAILED
+  payload   String?
+  runAt     DateTime  @default(now())
+  attempts  Int       @default(0)
+  lastError String?
+  createdAt DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([status, runAt])
+}
+
+model OrderCounter {
+  year  Int @id
+  value Int @default(0)
+}

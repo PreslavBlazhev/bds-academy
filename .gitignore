@@ -1,0 +1,73 @@
+# ── Зависимости и build ──
+node_modules/
+.next/
+.next-e2e/
+.next-build/
+.test-data/
+test-results/
+playwright-report/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# ── Тайни и среда (позволен е само .env.example) ──
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+secrets/
+credentials*.json
+
+# ── Бази данни и архиви ──
+*.db
+*.db-*
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*-wal
+*-shm
+backups/
+*.bak
+
+# ── Локално storage (качени файлове, видеа, сертификати, аватари, имейли) ──
+storage/*
+!storage/README.md
+
+# ── Локални данни за достъп и прегледи ──
+LOCAL_ACCESS.txt
+.local-review/
+.impeccable/
+screenshots/
+
+# ── Тестове ──
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+tests/.tmp/
+*.trace.zip
+
+# ── Логове ──
+logs/
+*.log
+npm-debug.log*
+
+# ── IDE / OS / инструменти ──
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.claude/
+CLAUDE.local.md
+.vercel
+
+# Локална база
+data/
