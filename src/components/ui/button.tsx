@@ -6,12 +6,12 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "link" | "outline"
 type Size = "sm" | "md" | "lg" | "icon";
 
 const base =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold transition-[background-color,color,border-color,box-shadow,transform] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:pointer-events-none disabled:opacity-50 active:translate-y-px select-none";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold transition-[background-color,color,border-color,box-shadow,transform] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 active:translate-y-px select-none";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-brand text-white shadow-sm hover:bg-brand-hover",
+  primary: "bg-brand text-white shadow-[0_1px_2px_rgb(22_52_87/0.2),0_6px_14px_-6px_rgb(36_90_200/0.65)] hover:bg-brand-hover",
   secondary: "bg-tint text-brand-deep hover:bg-tint-strong",
-  outline: "border border-line-strong bg-white text-ink hover:border-brand hover:text-brand-hover",
+  outline: "border border-line-strong bg-white text-navy hover:border-brand hover:bg-tint hover:text-brand-hover",
   ghost: "text-body hover:bg-surface hover:text-ink",
   danger: "bg-danger text-white hover:bg-red-800",
   link: "text-brand-hover underline-offset-4 hover:underline px-0 h-auto",

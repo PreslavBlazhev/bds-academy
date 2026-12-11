@@ -23,8 +23,9 @@ const items = [
 export function DashboardNav({ unread }: { unread: number }) {
   const path = usePathname();
   return (
-    <nav aria-label="Табло">
-      <ul className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0">
+    <nav aria-label="Табло" className="lg:overflow-hidden lg:rounded-[var(--radius-card)] lg:border lg:border-line-strong lg:bg-white lg:shadow-[var(--shadow-soft)]">
+      <p className="hidden border-b border-line bg-navy px-4 py-3 text-xs font-bold uppercase tracking-[0.1em] text-[#9cc2ff] lg:block">Моето обучение</p>
+      <ul className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:p-2">
         {items.map((i) => {
           const active = i.href === "/dashboard" ? path === i.href : path.startsWith(i.href);
           return (
@@ -32,7 +33,7 @@ export function DashboardNav({ unread }: { unread: number }) {
               <Link
                 href={i.href}
                 aria-current={active ? "page" : undefined}
-                className={cn("flex items-center gap-2.5 rounded-lg px-3 py-2 text-[15px] transition-colors", active ? "bg-tint font-semibold text-brand-deep" : "text-body hover:bg-surface hover:text-ink")}
+                className={cn("flex items-center gap-2.5 rounded-lg border px-3 py-2 text-[15px] transition-colors lg:rounded-md lg:border-0 lg:border-l-[3px]", active ? "border-brand bg-tint font-bold text-brand-hover" : "border-line-strong bg-white text-body hover:bg-tint hover:text-ink lg:border-transparent")}
               >
                 <i.icon className="h-4 w-4 shrink-0" aria-hidden />
                 <span className="whitespace-nowrap">{i.label}</span>

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { ArrowDown, ArrowUp, Eye, EyeOff } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Globe } from "lucide-react";
 import { AdminHeader, StatusBadge } from "@/components/admin/admin-ui";
 import { Alert, Badge, Card } from "@/components/ui/misc";
 import { Button, LinkButton } from "@/components/ui/button";
@@ -38,13 +38,13 @@ export default async function FunnelEditor({ params, searchParams }: { params: P
       <AdminHeader back={{ href: "/admin/funnels", label: "Фунии и оферти" }} title={lp.name} description={<span className="inline-flex flex-wrap items-center gap-2"><StatusBadge status={lp.status} /><span className="font-mono text-xs">{path}</span>{lp.isDemo && <Badge tone="warning">DEMO</Badge>}</span>}
         actions={<>
           <LinkButton href={`${path}?preview=1`} target="_blank" variant="outline" size="sm">Преглед на черновата</LinkButton>
-          <form action={publishFunnelAction}><input type="hidden" name="id" value={lp.id} /><input type="hidden" name="op" value="publish" /><Button type="submit" size="sm">{lp.status === "PUBLISHED" ? "Публикувай промените" : "Публикувай"}</Button></form>
+          <form action={publishFunnelAction}><input type="hidden" name="id" value={lp.id} /><input type="hidden" name="op" value="publish" /><Button type="submit" size="sm"><Globe className="h-4 w-4" aria-hidden />{lp.status === "PUBLISHED" ? "Публикувай промените" : "Публикувай"}</Button></form>
         </>} />
       {sp.notice && <Alert tone="success">{sp.notice.slice(0, 200)}</Alert>}
       {sp.error && <Alert tone="error">{sp.error.slice(0, 200)}</Alert>}
       {changed && <Alert tone="info">Има промени след последното публикуване ({formatDateTime(lp.publishedAt!)}). Посетителите виждат публикуваната версия.</Alert>}
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border border-line bg-line md:grid-cols-5">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border border-line-strong bg-line-strong md:grid-cols-5">
         {[["Посещения", "LP_VIEW"], ["Кликове", "CTA_CLICK"], ["Регистрации", "REGISTRATION"], ["Започнати плащания", "CHECKOUT_STARTED"], ["Покупки", "PURCHASE"]].map(([l, t]) => <div key={t} className="bg-white p-4"><dt className="text-xs text-muted">{l}</dt><dd className="mt-1 text-xl font-extrabold tabular">{c(t)}</dd></div>)}
       </dl>
 

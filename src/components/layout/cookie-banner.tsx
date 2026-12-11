@@ -19,9 +19,9 @@ function writeConsent(c: Consent) {
   window.dispatchEvent(new CustomEvent("bds:consent", { detail: c }));
 }
 
-export function CookieSettingsButton() {
+export function CookieSettingsButton({ className }: { className?: string }) {
   return (
-    <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))} className="text-left text-sm text-muted underline-offset-4 hover:text-brand-hover hover:underline">
+    <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))} className={className ?? "text-left text-sm text-muted underline-offset-4 hover:text-brand-hover hover:underline"}>
       Настройки за бисквитки
     </button>
   );

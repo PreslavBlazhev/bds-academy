@@ -20,7 +20,7 @@ export function MobileOutline({ children }: { children: ReactNode }) {
   }, [open]);
   return (
     <div className="lg:hidden">
-      <button type="button" onClick={() => setOpen(true)} aria-expanded={open} className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] border border-line px-3 text-sm font-semibold">
+      <button type="button" onClick={() => setOpen(true)} aria-expanded={open} className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] border border-white/40 px-3 text-sm font-semibold text-white hover:bg-white/10">
         <ListTree className="h-4 w-4" aria-hidden /> Уроци
       </button>
       {open && (

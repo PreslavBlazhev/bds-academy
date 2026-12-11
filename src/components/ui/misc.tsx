@@ -7,7 +7,7 @@ export function Container({ className, ...props }: ComponentProps<"div">) {
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-soft)]", className)} {...props} />;
+  return <div className={cn("rounded-[var(--radius-card)] border border-line-strong/70 bg-white shadow-[var(--shadow-card)]", className)} {...props} />;
 }
 
 type Tone = "neutral" | "brand" | "success" | "danger" | "warning" | "demo";
@@ -87,7 +87,7 @@ export function ProgressBar({ value, className, label }: { value: number; classN
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={label ?? "Прогрес"}
-      className={cn("h-2 w-full overflow-hidden rounded-full bg-tint", className)}
+      className={cn("h-2 w-full overflow-hidden rounded-full bg-tint-strong", className)}
     >
       <div className="h-full rounded-full bg-brand transition-[width] duration-500 ease-out" style={{ width: `${v}%` }} />
     </div>
@@ -96,13 +96,13 @@ export function ProgressBar({ value, className, label }: { value: number; classN
 
 export function PageHeader({ title, description, actions, children, className }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <div className={cn("border-b border-line bg-surface", className)}>
-      <Container className="py-10 sm:py-14">
+    <div className={cn("bg-grad-light border-b border-line-strong", className)}>
+      <Container className="py-10 sm:py-12">
         {children}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-3xl">
-            <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
-            {description && <p className="mt-3 text-lg text-muted">{description}</p>}
+            <h1 className="text-3xl font-extrabold text-navy sm:text-[2.5rem]">{title}</h1>
+            {description && <p className="mt-3 text-lg text-body">{description}</p>}
           </div>
           {actions && <div className="flex shrink-0 gap-3">{actions}</div>}
         </div>
@@ -111,12 +111,15 @@ export function PageHeader({ title, description, actions, children, className }:
   );
 }
 
-export function SectionHeading({ title, description, action, className, as: Tag = "h2" }: { title: ReactNode; description?: ReactNode; action?: ReactNode; className?: string; as?: "h2" | "h3" }) {
+/** Заглавие на раздел. Синята черта отгоре маркира началото на нов раздел при скрол. */
+export function SectionHeading({ title, description, action, className, as: Tag = "h2", eyebrow, onDark }: { title: ReactNode; description?: ReactNode; action?: ReactNode; className?: string; as?: "h2" | "h3"; eyebrow?: ReactNode; onDark?: boolean }) {
   return (
-    <div className={cn("mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between", className)}>
+    <div className={cn("mb-9 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="max-w-2xl">
-        <Tag className="text-2xl font-bold sm:text-[1.75rem]">{title}</Tag>
-        {description && <p className="mt-2 text-muted">{description}</p>}
+        <span aria-hidden className={cn("mb-4 block h-1 w-10 rounded-full", onDark ? "bg-[#7fb0ff]" : "bg-brand")} />
+        {eyebrow && <p className={cn("mb-1.5 text-xs font-bold uppercase tracking-[0.1em]", onDark ? "text-[#9cc2ff]" : "text-brand")}>{eyebrow}</p>}
+        <Tag className={cn("text-[1.625rem] font-extrabold sm:text-[2rem]", onDark ? "text-white" : "text-navy")}>{title}</Tag>
+        {description && <p className={cn("mt-2 text-[17px]", onDark ? "text-blue-100" : "text-body")}>{description}</p>}
       </div>
       {action}
     </div>
@@ -125,8 +128,8 @@ export function SectionHeading({ title, description, action, className, as: Tag 
 
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
   return (
-    <div className="rounded-[var(--radius-card)] border border-line bg-white p-5">
-      <p className="text-sm text-muted">{label}</p>
+    <div className="rounded-[var(--radius-card)] border border-line-strong/70 bg-white p-5 shadow-[var(--shadow-soft)]">
+      <p className="text-sm font-medium text-muted">{label}</p>
       <p className="tabular mt-1 font-display text-2xl font-bold text-ink">{value}</p>
       {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
     </div>

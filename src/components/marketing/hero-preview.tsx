@@ -11,9 +11,8 @@ export function HeroPreview() {
   ] as const;
   return (
     <div aria-hidden className="relative select-none">
-      <div className="absolute -inset-6 -z-10 rounded-[28px] bg-tint" />
-      <div className="overflow-hidden rounded-[18px] border border-line bg-white shadow-[var(--shadow-lift)]">
-        <div className="flex items-center justify-between border-b border-line px-4 py-3">
+      <div className="overflow-hidden rounded-[18px] border border-line-strong bg-white shadow-[0_2px_4px_rgb(22_52_87/0.06),0_28px_60px_-18px_rgb(22_52_87/0.38)] ring-4 ring-white/70">
+        <div className="flex items-center justify-between border-b border-line-strong bg-surface px-4 py-3">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
             <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
@@ -23,7 +22,7 @@ export function HeroPreview() {
         </div>
         <div className="grid sm:grid-cols-[1.45fr_1fr]">
           <div className="border-line p-4 sm:border-r">
-            <div className="relative aspect-video overflow-hidden rounded-xl bg-brand-deep">
+            <div className="relative aspect-video overflow-hidden rounded-xl bg-navy">
               <div className="absolute inset-0 grid grid-cols-6 gap-px opacity-[0.07]">
                 {Array.from({ length: 24 }).map((_, i) => (
                   <span key={i} className="bg-white" />

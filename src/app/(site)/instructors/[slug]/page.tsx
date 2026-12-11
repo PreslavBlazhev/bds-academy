@@ -21,7 +21,7 @@ export default async function InstructorPage({ params }: Props) {
   const links = [i.website && { href: i.website, label: "Уебсайт" }, i.linkedin && { href: i.linkedin, label: "LinkedIn" }].filter(Boolean) as { href: string; label: string }[];
   return (
     <>
-      <div className="border-b border-line bg-surface">
+      <div className="bg-grad-light border-b border-line-strong">
         <Container className="py-10 sm:py-14">
           <Breadcrumbs items={[{ href: "/instructors", label: "Преподаватели" }, { label: i.name }]} />
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center">

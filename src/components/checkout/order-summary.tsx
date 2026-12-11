@@ -14,12 +14,15 @@ export function OrderSummary({ lines, subtotalCents, discountCents, totalCents, 
           </li>
         ))}
       </ul>
-      <dl className="mt-5 space-y-2 border-t border-line pt-4 text-[15px]">
+      <dl className="mt-5 space-y-2 border-t border-line-strong pt-4 text-[15px]">
         <div className="flex justify-between"><dt className="text-muted">Междинна сума</dt><dd>{formatMoney(subtotalCents)}</dd></div>
         {discountCents > 0 && (
           <div className="flex justify-between text-success"><dt>Отстъпка{couponCode ? ` (${couponCode})` : ""}</dt><dd>−{formatMoney(discountCents)}</dd></div>
         )}
-        <div className="flex justify-between border-t border-line pt-3 text-lg font-bold text-ink"><dt>Общо</dt><dd>{formatMoney(totalCents)}</dd></div>
+        <div className="!mt-4 flex items-baseline justify-between gap-4 rounded-[var(--radius-control)] border border-brand/30 bg-tint px-4 py-3.5">
+          <dt className="text-base font-bold text-navy">Общо за плащане</dt>
+          <dd className="font-display text-[1.875rem] font-extrabold leading-none text-navy">{formatMoney(totalCents)}</dd>
+        </div>
       </dl>
       <p className="mt-2 text-xs text-muted">Цените са в евро.</p>
     </div>

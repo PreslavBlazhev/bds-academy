@@ -71,7 +71,7 @@ export default async function LessonPage({ params }: Props) {
       percent={tracking ? percent : null}
       extraNav={
         fullAccess ? (
-          <Link href={`/learn/${outline.slug}/results`} className="flex items-center gap-2.5 rounded-lg border border-line px-3 py-2.5 text-sm font-semibold text-body hover:bg-surface">
+          <Link href={`/learn/${outline.slug}/results`} className="flex items-center gap-2.5 rounded-lg border border-line-strong bg-white px-3 py-2.5 text-sm font-semibold text-navy hover:bg-tint">
             <BarChart3 className="h-4 w-4 text-brand" aria-hidden /> Резултати и сертификат
           </Link>
         ) : null
@@ -79,8 +79,8 @@ export default async function LessonPage({ params }: Props) {
     >
       {isStaffViewer && <div className="bg-warning-tint px-6 py-2 text-sm font-semibold text-warning">Преглед като администратор — прогресът не се записва.</div>}
       {!fullAccess && lesson.isPreview && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-tint-strong bg-tint px-6 py-3 text-sm">
-          <span className="font-semibold text-brand-deep">Безплатен преглед на урок</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-green-200 bg-success-tint px-6 py-3 text-sm">
+          <span className="font-semibold text-success">Безплатен преглед на урок</span>
           <Link href={`/courses/${outline.slug}`} className="font-semibold text-brand-hover underline">Вижте целия курс</Link>
         </div>
       )}
@@ -100,8 +100,8 @@ export default async function LessonPage({ params }: Props) {
 
         <div className="mt-8 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            {sectionTitle && <p className="text-sm text-muted">{sectionTitle}</p>}
-            <h1 className="mt-1 text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">{lesson.title}</h1>
+            {sectionTitle && <p className="text-sm font-semibold text-brand">{sectionTitle}</p>}
+            <h1 className="mt-1 text-2xl font-extrabold tracking-[-0.02em] text-navy sm:text-3xl">{lesson.title}</h1>
           </div>
           {tracking && (
             <form action={toggleCompleteAction}>
@@ -139,7 +139,7 @@ export default async function LessonPage({ params }: Props) {
         {lesson.resources.length > 0 && (
           <section aria-labelledby="resources" className="mt-8">
             <h2 id="resources" className="text-lg font-bold">Материали към урока</h2>
-            <ul className="mt-3 divide-y divide-line rounded-[var(--radius-card)] border border-line">
+            <ul className="mt-3 divide-y divide-line rounded-[var(--radius-card)] border border-line-strong">
               {lesson.resources.map((r) => (
                 <li key={r.id} className="flex items-center gap-3 px-4 py-3">
                   <FileText className="h-5 w-5 shrink-0 text-brand" aria-hidden />
@@ -175,9 +175,9 @@ export default async function LessonPage({ params }: Props) {
             </Link>
           ) : <span />}
           {next ? (
-            <Link href={`/learn/${outline.slug}/${next.slug}`} className="flex min-w-0 items-center gap-2 text-right text-[15px] text-body hover:text-ink">
-              <span className="min-w-0"><span className="block text-xs text-muted">Следващ</span><span className="block truncate font-semibold">{next.title}</span></span>
-              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+            <Link href={`/learn/${outline.slug}/${next.slug}`} className="flex min-w-0 items-center gap-3 rounded-[var(--radius-control)] border border-brand/40 bg-tint px-4 py-2.5 text-right text-[15px] text-navy transition-colors hover:border-brand hover:bg-white">
+              <span className="min-w-0"><span className="block text-xs font-semibold text-brand">Следващ урок</span><span className="block truncate font-semibold">{next.title}</span></span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-brand" aria-hidden />
             </Link>
           ) : fullAccess ? (
             <LinkButton href={`/learn/${outline.slug}/results`} variant="outline">Резултати</LinkButton>

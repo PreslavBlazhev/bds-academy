@@ -22,15 +22,15 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const groups = ADMIN_NAV.map((g) => ({ ...g, items: g.items.filter((i) => allowed(i.permission)) })).filter((g) => g.items.length);
   const mfaWarning = ["ADMIN", "OWNER"].includes(user.role) && !user.mfaEnabled;
   return (
-    <div className="min-h-dvh bg-white">
+    <div className="min-h-dvh bg-surface">
       <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lift">Към съдържанието</a>
-      <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-line bg-white px-4">
-        <Link href="/admin" className="flex items-center gap-2 font-display font-bold text-ink"><LogoMark className="h-7 w-7" /> <span className="hidden sm:inline">Администрация</span></Link>
+      <header className="on-dark sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-navy-line bg-navy px-4 text-white">
+        <Link href="/admin" className="flex items-center gap-2 rounded-lg font-display font-bold text-white"><LogoMark className="h-7 w-7" onDark /> <span className="hidden sm:inline">Администрация</span></Link>
         <div className="lg:hidden"><AdminSidebar groups={groups} /></div>
         <span className="flex-1" />
-        <Link href="/" className="hidden items-center gap-1.5 text-sm text-body hover:text-ink sm:inline-flex" target="_blank">Към сайта <ExternalLink className="h-3.5 w-3.5" aria-hidden /></Link>
-        <span className="hidden text-sm text-muted md:inline">{user.firstName} {user.lastName} · {ROLE_LABELS[user.role]}</span>
-        <form action={logoutAction}><button type="submit" className="h-9 rounded-lg px-3 text-sm font-semibold text-body hover:bg-surface">Изход</button></form>
+        <Link href="/" className="hidden items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-blue-100 hover:bg-white/10 hover:text-white sm:inline-flex" target="_blank">Към сайта <ExternalLink className="h-3.5 w-3.5" aria-hidden /></Link>
+        <span className="hidden text-sm text-blue-100 md:inline">{user.firstName} {user.lastName} · {ROLE_LABELS[user.role]}</span>
+        <form action={logoutAction}><button type="submit" className="h-9 rounded-lg border border-white/30 px-3 text-sm font-semibold text-white hover:bg-white/10">Изход</button></form>
       </header>
       <div className="flex">
         <div className="hidden lg:flex"><AdminSidebar groups={groups} /></div>

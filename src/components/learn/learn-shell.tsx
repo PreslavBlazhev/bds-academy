@@ -17,8 +17,10 @@ export function LearnShell({ course, sections, currentLessonId, percent, childre
     <nav aria-label="Съдържание на курса" className="space-y-6">
       {sections.map((s, i) => (
         <div key={s.id}>
-          <p className="px-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted">Модул {i + 1}</p>
-          <p className="mt-0.5 px-3 text-[15px] font-semibold text-ink">{s.title}</p>
+          <p className="flex items-center gap-2 border-b border-line-strong px-3 pb-2 text-[15px] font-bold text-navy">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-navy text-[11px] font-extrabold text-white tabular" aria-hidden>{i + 1}</span>
+            <span className="sr-only">Модул {i + 1}: </span>{s.title}
+          </p>
           <ul className="mt-2 space-y-0.5">
             {s.lessons.map((l) => {
               const Icon = l.locked ? Lock : l.completed ? CheckCircle2 : icons[l.type] ?? FileText;
@@ -33,9 +35,9 @@ export function LearnShell({ course, sections, currentLessonId, percent, childre
               return (
                 <li key={l.id}>
                   {l.locked ? (
-                    <span className="flex gap-2.5 rounded-lg px-3 py-2 text-sm text-muted">{inner}</span>
+                    <span className="flex gap-2.5 rounded-md border-l-[3px] border-transparent px-3 py-2 text-sm text-muted">{inner}</span>
                   ) : (
-                    <Link href={`/learn/${course.slug}/${l.slug}`} aria-current={current ? "page" : undefined} className={cn("flex gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors", current ? "bg-tint font-semibold text-brand-deep" : "text-body hover:bg-surface hover:text-ink")}>
+                    <Link href={`/learn/${course.slug}/${l.slug}`} aria-current={current ? "page" : undefined} className={cn("flex gap-2.5 rounded-md border-l-[3px] px-3 py-2 text-sm transition-colors", current ? "border-brand bg-tint font-bold text-navy" : "border-transparent text-body hover:bg-white hover:text-ink")}>
                       {inner}
                     </Link>
                   )}
@@ -50,27 +52,27 @@ export function LearnShell({ course, sections, currentLessonId, percent, childre
   );
   return (
     <div className="min-h-dvh bg-white">
-      <header className="sticky top-0 z-30 border-b border-line bg-white">
+      <header className="on-dark sticky top-0 z-30 border-b border-navy-line bg-navy text-white">
         <div className="flex h-16 items-center gap-4 px-4 lg:px-6">
-          <Link href="/dashboard/courses" className="flex items-center gap-2 rounded-lg text-sm font-semibold text-body hover:text-ink" aria-label="Към моите курсове">
-            <LogoMark className="h-8 w-8" />
+          <Link href="/dashboard/courses" className="flex items-center gap-2 rounded-lg text-sm font-semibold text-blue-100 hover:text-white" aria-label="Към моите курсове">
+            <LogoMark className="h-8 w-8" onDark />
             <ArrowLeft className="hidden h-4 w-4 sm:block" aria-hidden />
             <span className="hidden sm:inline">Моите курсове</span>
           </Link>
-          <span className="hidden h-6 w-px bg-line sm:block" />
-          <p className="min-w-0 flex-1 truncate font-display font-semibold text-ink">{course.title}</p>
+          <span className="hidden h-6 w-px bg-white/25 sm:block" />
+          <p className="min-w-0 flex-1 truncate font-display font-semibold text-white">{course.title}</p>
           {course.isDemo && <DemoBadge />}
           {percent != null && (
             <div className="hidden w-48 items-center gap-3 md:flex">
-              <ProgressBar value={percent} label="Прогрес в курса" />
-              <span className="text-sm font-semibold tabular">{percent}%</span>
+              <ProgressBar value={percent} label="Прогрес в курса" className="bg-white/20 [&>div]:bg-[#7fb0ff]" />
+              <span className="text-sm font-bold text-white tabular">{percent}%</span>
             </div>
           )}
           <MobileOutline>{outline}</MobileOutline>
         </div>
       </header>
       <div className="lg:grid lg:grid-cols-[20rem_1fr]">
-        <aside className="hidden border-r border-line lg:block">
+        <aside className="hidden border-r border-line-strong bg-surface lg:block">
           <div className="sticky top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto px-3 py-6">{outline}</div>
         </aside>
         <main id="main" className="min-w-0">{children}</main>

@@ -19,7 +19,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
   const err = (await searchParams).error?.slice(0, 200);
   return (
     <Container className="py-12">
-      <h1 className="text-3xl font-extrabold">Количка</h1>
+      <h1 className="text-[1.75rem] font-extrabold text-navy sm:text-3xl">Количка</h1>
       {err && <Alert tone="error" className="mt-6">{err}</Alert>}
       {priced.issues.map((i) => <Alert key={i} tone="warning" className="mt-4">{i}</Alert>)}
       {priced.lines.length === 0 ? (
@@ -28,7 +28,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
         </EmptyState>
       ) : (
         <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_24rem]">
-          <ul className="divide-y divide-line rounded-[var(--radius-card)] border border-line">
+          <ul className="divide-y divide-line rounded-[var(--radius-card)] border border-line-strong bg-white shadow-[var(--shadow-soft)]">
             {priced.lines.map((l) => (
               <li key={l.key} className="flex gap-4 p-4 sm:p-5">
                 {mediaUrl(l.imageKey) ? (
@@ -41,7 +41,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
                   <p className="mt-1 text-sm text-muted">{l.kind === "bundle" ? "Пакет от курсове" : "Онлайн курс"}</p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end justify-between gap-2">
-                  <span className="font-semibold tabular">{formatMoney(l.priceCents)}</span>
+                  <span className="text-lg font-extrabold text-ink tabular">{formatMoney(l.priceCents)}</span>
                   <form action={removeFromCartAction}>
                     <input type="hidden" name="itemId" value={l.itemId} />
                     <button type="submit" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-danger" aria-label={`Премахни „${l.title}“`}>
@@ -52,7 +52,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
               </li>
             ))}
           </ul>
-          <Card className="h-fit space-y-6 p-6">
+          <Card className="h-fit space-y-6 border-t-4 border-t-brand p-6">
             <OrderSummary {...priced} couponCode={priced.coupon?.code} />
             {priced.couponError && priced.couponCode && <Alert tone="warning">Промокод {priced.couponCode}: {priced.couponError}</Alert>}
             <CouponForm current={priced.couponCode} />

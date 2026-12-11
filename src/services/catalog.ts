@@ -11,7 +11,7 @@ const cardSelect = {
   priceCents: true, salePriceCents: true, saleStartsAt: true, saleEndsAt: true, imageKey: true, durationMinutes: true,
   certificateEnabled: true, startsAt: true, enrollmentEndsAt: true, accessType: true, accessDays: true, accessEndsAt: true,
   publishedAt: true, popularity: true, isFeatured: true,
-  category: { select: { slug: true, name: true } },
+  category: { select: { slug: true, name: true, icon: true } },
   instructors: { select: { instructor: { select: { name: true, slug: true } } }, orderBy: { sortOrder: "asc" as const } },
   sections: {
     where: { isHidden: false },
@@ -131,7 +131,7 @@ export async function getPublicCourse(slug: string, opts: { includeUnpublished?:
   const course = await db.course.findUnique({
     where: { slug },
     include: {
-      category: { select: { slug: true, name: true } },
+      category: { select: { slug: true, name: true, icon: true } },
       instructors: { orderBy: { sortOrder: "asc" }, include: { instructor: true } },
       faqs: { orderBy: { sortOrder: "asc" } },
       sections: {

@@ -76,3 +76,30 @@ test("проверка на несъществуващ сертификат", as
   await page.getByRole("button", { name: "Провери" }).click();
   await expect(page.getByText("Не намерихме сертификат с този код")).toBeVisible();
 });
+
+test("от демо фунията: Запиши се → регистрация → тестово плащане → платен урок", async ({ page }) => {
+  const email = `e2e-lp-${Date.now()}@example.test`;
+  await page.goto("/lp/demo-poveche-klienti");
+  // Основният бутон доминира над второстепенната връзка към описанието
+  await page.getByRole("main").getByRole("link", { name: "Запиши се" }).first().click();
+  await page.waitForURL(/\/register|\/login/);
+  if (page.url().includes("/login")) await page.getByRole("main").getByRole("link", { name: /Регистрация|Създайте профил/ }).first().click();
+  await page.waitForURL(/\/register/);
+  const form = page.getByRole("main").locator("form");
+  await form.locator("input[name=firstName]").fill("Фуния");
+  await form.locator("input[name=lastName]").fill("Курсист");
+  await form.locator("input[name=email]").fill(email);
+  await form.locator("input[name=password]").fill("Тестова-Парола-2026");
+  await form.locator("input[name=confirmPassword]").fill("Тестова-Парола-2026");
+  await form.locator("input[name=acceptTerms]").check();
+  await page.getByRole("button", { name: "Създай профил" }).click();
+  await page.waitForURL(/\/checkout/);
+  await page.locator("input[name=acceptTerms]").check();
+  await page.getByRole("button", { name: /Плати/ }).click();
+  await page.waitForURL(/\/checkout\/mock\//);
+  await page.getByRole("button", { name: "Успешно плащане", exact: true }).click();
+  await page.waitForURL(/\/checkout\/success/);
+  await page.goto(`/learn/demo-kak-da-privlichame-poveche-klienti/kade-se-gubyat-zapitvaniyata`);
+  await expect(page.getByRole("heading", { name: "Къде се губят запитванията" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Маркирай като завършен/ })).toBeVisible();
+});

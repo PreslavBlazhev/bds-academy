@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowDown, ArrowUp, Eye, EyeOff, FileText, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, FileText, Globe, Plus, Trash2 } from "lucide-react";
 import { AdminHeader, StatusBadge, KeyValue } from "@/components/admin/admin-ui";
 import { CourseTabForm } from "@/components/admin/course-tab-form";
 import { CourseImage } from "@/components/admin/course-image";
@@ -211,7 +211,7 @@ function StatusForm({ id, op, label, variant = "outline" }: { id: string; op: st
   return (
     <form action={setCourseStatusAction}>
       <input type="hidden" name="courseId" value={id} /><input type="hidden" name="op" value={op} />
-      <Button type="submit" variant={variant}>{label}</Button>
+      <Button type="submit" variant={variant} size={op === "publish" ? "lg" : "md"}>{op === "publish" && <Globe className="h-4 w-4" aria-hidden />}{label}</Button>
     </form>
   );
 }

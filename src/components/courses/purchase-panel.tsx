@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { CheckCircle2, Eye, ShoppingCart } from "lucide-react";
+import { CheckCircle2, Eye, ShoppingCart, Timer } from "lucide-react";
 import { addToCartAction, buyNowAction } from "@/features/cart/actions";
 import { enrollFreeAction } from "@/features/courses/actions";
 import { Button, LinkButton } from "@/components/ui/button";
@@ -69,7 +69,7 @@ export function PurchasePanel({ course, access, firstPreviewHref, favorite }: Pr
 
   return (
     <>
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden border-t-4 border-t-brand shadow-[var(--shadow-lift)]">
         {course.imageUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={course.imageUrl} alt="" className="hidden aspect-[16/9] w-full border-b border-line object-cover lg:block" />
@@ -78,23 +78,31 @@ export function PurchasePanel({ course, access, firstPreviewHref, favorite }: Pr
           {owned ? (
             <p className="flex items-center gap-2 font-semibold text-success"><CheckCircle2 className="h-5 w-5" aria-hidden /> Имате достъп до курса</p>
           ) : (
-            renderPrice()
+            <div>
+              <p className="mb-1 text-xs font-bold uppercase tracking-[0.1em] text-brand">Цена на курса</p>
+              {renderPrice()}
+            </div>
           )}
           {access === "EXPIRED" && <Alert tone="warning">Достъпът Ви до курса е изтекъл. Прогресът Ви е запазен.</Alert>}
           {access === "REVOKED" && <Alert tone="warning">Достъпът Ви до курса е прекратен. Свържете се с нас при въпроси.</Alert>}
+          {!owned && (
+            <p className="flex items-center gap-2 rounded-lg bg-tint px-3 py-2 text-sm font-semibold text-navy">
+              <Timer className="h-4 w-4 shrink-0 text-brand" aria-hidden /> {course.accessText}
+            </p>
+          )}
           {renderActions()}
           {state.message && <Alert tone="success">{state.message} <Link href="/cart" className="font-semibold underline">Към количката</Link></Alert>}
           {state.error && <Alert tone="error">{state.error}</Alert>}
           <div className="flex flex-wrap gap-2">
             {firstPreviewHref && !owned && (
-              <LinkButton href={firstPreviewHref} variant="ghost" size="sm" className="h-11 px-4"><Eye className="h-4 w-4" aria-hidden /> Безплатен преглед</LinkButton>
+              <LinkButton href={firstPreviewHref} variant="outline" size="sm" className="h-11 flex-1 px-4"><Eye className="h-4 w-4 text-success" aria-hidden /> Безплатен преглед</LinkButton>
             )}
             <FavoriteButton courseId={course.id} initial={favorite} />
           </div>
           <div className="border-t border-line pt-5">
-            <p className="text-sm font-semibold text-ink">{course.accessText}</p>
+            {owned && <p className="text-sm font-semibold text-ink">{course.accessText}</p>}
             {course.includes.length > 0 && (
-              <ul className="mt-3 space-y-2 text-sm text-body">
+              <ul className={owned ? "mt-3 space-y-2 text-sm text-body" : "space-y-2 text-sm text-body"}>
                 {course.includes.map((i) => <li key={i} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />{i}</li>)}
               </ul>
             )}
@@ -103,7 +111,7 @@ export function PurchasePanel({ course, access, firstPreviewHref, favorite }: Pr
         </div>
       </Card>
       {/* Мобилен компактен бутон — не закрива съдържанието (body има padding-bottom чрез spacer) */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 py-3 backdrop-blur-[6px] lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-brand bg-white px-4 py-3 shadow-[0_-6px_20px_-8px_rgb(22_52_87/0.3)] lg:hidden">
         <div className="mx-auto flex max-w-lg items-center gap-4">
           {!owned && <div className="shrink-0">{renderPrice()}</div>}
           <div className="flex-1">{renderActions(true)}</div>

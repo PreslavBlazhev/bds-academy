@@ -31,18 +31,28 @@
   --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-display: "Inter Variable", "Segoe UI", system-ui, sans-serif;
 
+  /* Палитра BDS Academy: бяло съдържание, тъмносиня рамка, синьо действие */
   --color-canvas: #ffffff;
-  --color-surface: #f7faff;
-  --color-tint: #eff6ff;
-  --color-tint-strong: #dbeafe;
-  --color-brand: #2563eb;
-  --color-brand-hover: #1d4ed8;
-  --color-brand-deep: #1e3a8a;
-  --color-ink: #0f172a;
-  --color-body: #334155;
-  --color-muted: #64748b;
-  --color-line: #e2e8f0;
-  --color-line-strong: #cbd5e1;
+  --color-surface: #f3f7fd; /* фина повърхност: hover, полета за търсене */
+  --color-tint: #eaf2ff; /* светлосин фон, видимо различен от бялото */
+  --color-tint-strong: #d3e3fb;
+  --color-brand: #245ac8; /* основни действия и избрани състояния */
+  --color-brand-hover: #1c49a6;
+  --color-brand-deep: #163457; /* тъмносиньо: навигация, footer, тъмни секции */
+  --color-navy: #163457;
+  --color-navy-2: #1e4374;
+  --color-navy-line: #2c5283;
+  --color-ink: #0f1b2d;
+  --color-body: #33435a;
+  --color-muted: #5b6b80;
+  --color-line: #e1e9f4; /* неутрален разделител на съдържание */
+  --color-line-strong: #c7d7ec; /* контур, който очертава група */
+
+  /* Направления (локален акцент: линия, икона, малък детайл) */
+  --color-teal: #087f83;
+  --color-teal-tint: #e3f4f4;
+  --color-violet: #6652b8;
+  --color-violet-tint: #efecfa;
 
   --color-success: #15803d;
   --color-success-tint: #f0fdf4;
@@ -54,8 +64,9 @@
   --radius-card: 14px;
   --radius-control: 10px;
 
-  --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 12px -2px rgb(15 23 42 / 0.06);
-  --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.04), 0 12px 32px -8px rgb(30 58 138 / 0.16);
+  --shadow-soft: 0 1px 2px rgb(22 52 87 / 0.05), 0 4px 12px -2px rgb(22 52 87 / 0.07);
+  --shadow-card: 0 1px 2px rgb(22 52 87 / 0.06), 0 6px 18px -6px rgb(22 52 87 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(22 52 87 / 0.05), 0 16px 36px -10px rgb(22 52 87 / 0.24);
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -106,6 +117,73 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* ── Градиенти (само в подбрани зони) ── */
+/* Светъл: hero и заглавни зони. Текстът стои върху бялата, спокойна част вляво. */
+@utility bg-grad-light {
+  background:
+    radial-gradient(ellipse 60% 85% at 88% 45%, rgb(36 90 200 / 0.16), transparent 70%),
+    linear-gradient(100deg, #ffffff 0%, #f5f9ff 38%, #e3eeff 72%, #d2e3fd 100%);
+}
+/* Вертикален вариант за ленти с неопределена ширина (заглавната зона на курса) */
+@utility bg-grad-light-v {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f6ff 45%, #e2edff 100%);
+}
+/* Тъмен: финална покана и избран банер. Текстът стои в наситената тъмна част. */
+@utility bg-grad-dark {
+  background:
+    radial-gradient(ellipse 55% 90% at 100% 0%, rgb(56 120 236 / 0.45), transparent 65%),
+    linear-gradient(105deg, #122b49 0%, #163457 45%, #1f4f9a 100%);
+}
+/* Фина мрежа — само около визуализации, никога зад текст */
+@utility bg-grid-lines {
+  background-image:
+    linear-gradient(to right, rgb(36 90 200 / 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(36 90 200 / 0.11) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* ── Акценти ── */
+@layer components {
+  /* Акцент на направление: задава --accent и --accent-tint за потомците */
+  .accent-blue {
+    --accent: var(--color-brand);
+    --accent-tint: var(--color-tint);
+    --accent-ink: #1c49a6; /* текст върху --accent-tint (≥ 4.5:1) */
+  }
+  .accent-teal {
+    --accent: var(--color-teal);
+    --accent-tint: var(--color-teal-tint);
+    --accent-ink: #05676a;
+  }
+  .accent-violet {
+    --accent: var(--color-violet);
+    --accent-tint: var(--color-violet-tint);
+    --accent-ink: #503f9c;
+  }
+  /* Видим фокус върху тъмен фон; белите панели вътре връщат синия фокус */
+  .on-dark :focus-visible {
+    outline-color: #ffffff;
+  }
+  .on-dark .bg-white :focus-visible {
+    outline-color: var(--color-brand);
+  }
+}
+
+/* Бутон, който остава разпознаваем върху тъмносин фон.
+   Извън @layer, за да надделее над цветовете на варианта (bg-brand и т.н.). */
+.btn-on-dark {
+  background: #ffffff;
+  color: var(--color-navy);
+  box-shadow: 0 6px 18px -6px rgb(0 0 0 / 0.35);
+}
+.btn-on-dark:hover {
+  background: var(--color-tint);
+  color: var(--color-brand-hover);
+}
+.btn-on-dark:focus-visible {
+  outline-color: #ffffff;
 }
 
 /* Съдържание от Markdown (санитизирано на сървъра) */

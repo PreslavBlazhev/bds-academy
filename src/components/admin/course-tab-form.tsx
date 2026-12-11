@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { autosaveDraftAction, saveCourseTabAction } from "@/features/admin/course-actions";
 import type { FieldDef } from "@/features/admin/resource-defs";
 import type { FormState } from "@/lib/validation/auth";
+import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Alert } from "@/components/ui/misc";
@@ -58,7 +59,7 @@ export function CourseTabForm({ courseId, tab, fields, values, relations, versio
       )}
       {s.error && <Alert tone={conflict ? "warning" : "error"}>{s.error}</Alert>}
       {s.ok && s.message && <Alert tone="success">{s.message}</Alert>}
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-5 rounded-[var(--radius-card)] border border-line-strong bg-white p-5 shadow-[var(--shadow-soft)] sm:p-6 md:grid-cols-2">
         {tab === "basic" && instructors && (
           <Field label="Преподавател">
             {(p) => <Select {...p} name="instructorId" defaultValue={instructorId ?? ""}><option value="">—</option>{instructors.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</Select>}
@@ -88,8 +89,8 @@ export function CourseTabForm({ courseId, tab, fields, values, relations, versio
           );
         })}
       </div>
-      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-line bg-white/95 px-4 py-3 sm:-mx-8 sm:px-8">
-        <Button type="submit" loading={pending}>{conflict ? "Запази въпреки промените" : "Запази"}</Button>
+      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t-2 border-line-strong bg-white px-4 py-3 shadow-[0_-6px_16px_-10px_rgb(22_52_87/0.35)] sm:-mx-8 sm:px-8">
+        <Button type="submit" loading={pending}><Save className="h-4 w-4" aria-hidden />{conflict ? "Запази въпреки промените" : "Запази промените"}</Button>
         {dirty ? <span className="text-sm text-warning">Незапазени промени{autosaved ? " · черновата е запазена автоматично" : ""}</span> : <span className="text-sm text-muted">Всички промени са запазени</span>}
       </div>
     </form>

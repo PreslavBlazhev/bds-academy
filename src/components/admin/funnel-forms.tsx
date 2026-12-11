@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { createFunnelAction, saveFunnelMetaAction, saveSectionAction } from "@/features/admin/funnel-actions";
 import { fieldToText, parseSectionData, sectionDef } from "@/features/funnels/sections";
 import type { FormState } from "@/lib/validation/auth";
+import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Alert } from "@/components/ui/misc";
@@ -55,7 +56,10 @@ export function FunnelMetaForm({ v, courses, coupons, campaigns }: { v: FunnelMe
         <Field label="SEO заглавие">{(p) => <Input {...p} name="seoTitle" defaultValue={v.seoTitle} maxLength={80} />}</Field>
         <Field label="SEO описание">{(p) => <Input {...p} name="seoDescription" defaultValue={v.seoDescription} maxLength={200} />}</Field>
       </div>
-      <Button type="submit" loading={pending}>Запази основните данни</Button>
+      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+        <Button type="submit" variant="outline" loading={pending}><Save className="h-4 w-4" aria-hidden /> Запази в черновата</Button>
+        <span className="text-sm text-muted">Посетителите виждат промените след „Публикувай“.</span>
+      </div>
     </form>
   );
 }
@@ -76,7 +80,7 @@ export function SectionForm({ id, type, title, data }: { id: string; type: strin
         </Field>
       ))}
       {def.auto && <p className="text-sm text-muted">{def.description}</p>}
-      <Button type="submit" size="sm" variant="outline" loading={pending}>Запази секцията</Button>
+      <Button type="submit" size="sm" variant="outline" loading={pending}><Save className="h-4 w-4" aria-hidden /> Запази секцията в черновата</Button>
     </form>
   );
 }
